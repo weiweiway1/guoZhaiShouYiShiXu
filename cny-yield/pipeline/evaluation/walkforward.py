@@ -55,3 +55,22 @@ def generate_folds(
     if not folds:
         raise ValueError(f"数据不足以生成任何折（{first}~{last}, train={train_years}y）")
     return folds
+
+
+def training_masks(origins, targets, fold: Fold):
+    """训练及早停所用的全部标签必须在各自段末已经可见。测试仍按起点分折。"""
+    train = (origins >= fold.train_start) & (targets <= fold.train_end)
+    valid = (origins >= fold.val_start) & (targets <= fold.val_end)
+    return train, valid
+
+
+def final_masks(origins, targets):
+    """按唯一交易日切分最后 8%，同一日所有期限必须保持在同一侧。"""
+    days = origins.unique().sort_values()
+    if len(days) < 2:
+        raise ValueError("终模型所需的交易日不足")
+    cutoff = days[int(len(days) * 0.92)]
+    train, valid = targets < cutoff, origins >= cutoff
+    if not train.any():
+        raise ValueError("剔除跨段标签后无可用训练样本")
+    return train, valid

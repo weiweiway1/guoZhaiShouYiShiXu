@@ -11,3 +11,5 @@ artifact/
 **/node_modules
 **/dist
 **/target
+**/.env
+portable/

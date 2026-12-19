@@ -37,20 +37,20 @@ def _daily_update_chain() -> None:
     except Exception as exc:  # noqa: BLE001
         logger.error("分析表重算失败: %s", exc)
     try:
-        r = requests.post("http://model-service:8000/internal/reload", timeout=180)
-        logger.info("model-service reload: %s", r.status_code)
-    except Exception as exc:  # noqa: BLE001
-        logger.error("model-service reload 失败: %s", exc)
+        response = requests.post("http://model-service:8000/internal/reload", timeout=180)
+        response.raise_for_status()
+        logger.info("已请求重载模型")
+    except requests.RequestException:
+        logger.exception("模型重载失败")
     try:
-        import redis as redis_lib
+        import redis
 
-        rc = redis_lib.Redis(host=config.REDIS_HOST, port=config.REDIS_PORT)
-        keys = rc.keys("pred:*")
-        if keys:
-            rc.delete(*keys)
-        logger.info("预测缓存清理 %d 个 key", len(keys))
-    except Exception as exc:  # noqa: BLE001
-        logger.error("预测缓存清理失败: %s", exc)
+        with redis.Redis(host=config.REDIS_HOST, port=config.REDIS_PORT,
+                         socket_connect_timeout=2, socket_timeout=3) as cache:
+            epoch = cache.incr("pred:cnyyield:v2:epoch")
+            logger.info("预测缓存版本已切换至 %s", epoch)
+    except Exception:
+        logger.exception("预测缓存版本切换失败")
 
 
 class UpdateRequest(BaseModel):

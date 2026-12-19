@@ -12,12 +12,12 @@
           <el-option v-for="m in store.maturities" :key="m.maturity_code"
                      :value="m.maturity_code" :label="m.label" />
         </el-select>
-        <span class="text-muted">可选择多个期限进行对比</span>
+        <el-button :disabled="loading || failed || !selectedMats.length" @click="exportCurve">导出所选期限</el-button>
       </div>
     </el-card>
 
     <div v-if="failed" role="alert" class="notice">未能获取曲线数据。<button class="link-button" @click="load">重试</button></div>
-    <el-card class="page-card" header="多期限收益率走势（红色底纹表示上行，绿色表示下行）">
+    <el-card class="page-card" header="到期收益率（%） · 红色底纹为上行期，绿色为下行期">
       <div v-if="!selectedMats.length" class="empty">请至少选择一个期限</div>
       <div v-show="selectedMats.length" ref="trendEl" class="chart-box tall"></div>
     </el-card>
@@ -43,6 +43,15 @@
 </template>
 
 <script setup>
+import { downloadCsv } from '../lib/csv'
+const loading = ref(true)
+function exportCurve() {
+  const codes = selectedMats.value
+  const { dates, lines } = alignCurves(daily, codes)
+  const rows = dates.map((day, i) => [day, ...lines.map(series => series[i])])
+  downloadCsv('收益率-' + range.value, [['交易日', ...codes.map(c => c + ' (%)')], ...rows])
+}
+
 import { dateBefore, latestRequest, finite, format } from '../lib/market'
 import { alignCurves } from '../lib/curve'
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
@@ -72,6 +81,7 @@ async function load() {
   const mats = store.maturities.map(m => m.maturity_code)
   const from = fromDate()
   const end = store.dataMeta?.max_date
+  loading.value = true
   failed.value = false
   try {
     const [curves, factors] = await Promise.all([
@@ -86,6 +96,7 @@ async function load() {
     shape = []
     failed.value = true
   }
+  loading.value = false
   renderTrend()
   renderFactor()
   renderSpread()

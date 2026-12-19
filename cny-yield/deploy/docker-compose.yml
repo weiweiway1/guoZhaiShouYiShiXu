@@ -112,8 +112,11 @@ services:
     environment:
       TZ: Asia/Shanghai
       SPRING_PROFILES_ACTIVE: docker
+      MYSQL_USER: ${MYSQL_USER:-cny}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-cny_pass}
+      JWT_SECRET: ${JWT_SECRET:-}
     ports:
-      - "8081:8080"                                   # 对外
+      - "127.0.0.1:8081:8080"
     volumes:
       - artifact:/artifact:ro                         # 只读：实验 DM 矩阵/图表文件
     depends_on:
@@ -133,7 +136,7 @@ services:
     environment:
       TZ: Asia/Shanghai
     ports:
-      - "8080:80"                                     # 对外
+      - "127.0.0.1:8080:80"
     depends_on:
       - app-server
 

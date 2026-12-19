@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ..evaluation.walkforward import final_masks, training_masks
 from .. import config, db
 from ..analysis import compute_analysis, load_wide_curve
 from ..evaluation import dm_matrix, generate_folds, summarize_predictions
@@ -95,6 +96,7 @@ def run_dl_experiment(
 
     d = build_feature_windows(wide, analysis, window_l=60, horizons=horizons)
     as_of = pd.DatetimeIndex(pd.to_datetime(d["as_of_dates"]))
+    targets = pd.DatetimeIndex(d["target_dates"])
     X_all, mat_all, y_all = d["X"], d["mat_idx"], d["y"]
     logger.info(
         "样本 %d（%s ~ %s），walk-forward %d 折（测试段 %s ~ %s）",
@@ -115,8 +117,7 @@ def run_dl_experiment(
         for fold in folds:
             cfg = DLConfig(model_id=model_id, model_type=model_type,
                            horizons=list(horizons), train_window=f"{fold.train_start.date()}~{fold.train_end.date()}")
-            tr = (as_of >= fold.train_start) & (as_of <= fold.train_end)
-            va = (as_of >= fold.val_start) & (as_of <= fold.val_end)
+            tr, va = training_masks(as_of, targets, fold)
             te = (as_of >= fold.test_start) & (as_of <= fold.test_end)
             if not (tr.any() and va.any() and te.any()):
                 logger.warning("折 %d 切分为空，跳过", fold.fold_id)
@@ -197,11 +198,9 @@ def run_dl_experiment(
             model_type = MODEL_TYPES[name]
             model_id = f"{name}_v1"
             cfg = DLConfig(model_id=model_id, model_type=model_type, horizons=list(horizons),
-                           train_window=f"{as_of[0].date()}~{as_of[-1].date()}", as_of=str(as_of[-1].date()))
+                           train_window=f"{as_of[0].date()}~{as_of[-1].date()}", as_of=str(targets[-1].date()))
             # 尾部 8% 作早停验证段（chronological split，无未来信息）
-            n = len(as_of)
-            va_start = int(n * 0.92)
-            tr, va = np.arange(0, va_start), np.arange(va_start, n)
+            tr, va = final_masks(as_of, targets)
             scaler = FoldScaler().fit(X_all[tr])
             model = build_model(cfg)
             hist = train_dl_model(

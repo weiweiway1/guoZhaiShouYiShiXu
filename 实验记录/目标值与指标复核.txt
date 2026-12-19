@@ -1,0 +1,4 @@
+1d   MAE 1.3571 bp   persistence 1.3484 bp   interval score reduction 7.16%
+5d   MAE 3.6397 bp   persistence 3.5434 bp   interval score reduction 3.83%
+10d   MAE 5.6141 bp   persistence 5.3100 bp   interval score reduction 4.62%
+PASS   7824 origins, 23472 targets

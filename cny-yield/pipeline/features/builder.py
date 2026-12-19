@@ -55,25 +55,33 @@ def build_feature_windows(
       y: (n, H) float32（YTM 水平，%）
       dy_bp: (n, H) float32（h 日累计变动，bp）
       as_of_dates: (n,) date
+      target_dates: (n,) 最远监督目标的实际交易日
       maturity_codes: (n,) str
       horizons / window_l
     """
+    if not wide.index.is_monotonic_increasing or not wide.index.is_unique:
+        raise ValueError("曲线日期应严格递增")
+    if window_l < 1 or not horizons or min(horizons) < 1:
+        raise ValueError("窗口长度和预测步长必须为正")
     feats = build_daily_features(wide, analysis)
     dates = feats.index.to_numpy()
     n_days = len(feats)
     h_max = max(horizons)
     n_mat = len(MATURITY_CODES)
 
-    # 可用 as_of：[L-1, n_days-1-h_max]
+    # 特征会丢弃首日差分和缺失因子日，标签始终按原始行情交易日定位。
+    positions = wide.index.get_indexer(feats.index)
+    if (positions < 0).any():
+        raise ValueError("特征与曲线日期无法对齐")
     start_idx = window_l - 1
-    end_idx = n_days - 1 - h_max
-    if end_idx < start_idx:
+    as_of_list = [i for i in range(start_idx, n_days) if positions[i] + h_max < len(wide)]
+    if not as_of_list:
         raise ValueError(f"数据长度不足以构建窗口（n_days={n_days}, L={window_l}, h_max={h_max}）")
 
     F = feats.to_numpy(dtype=np.float64)
     ytm = wide[MATURITY_CODES].to_numpy(dtype=np.float64)  # (n_days, 8)
 
-    as_of_list = list(range(start_idx, end_idx + 1))
+    target_dates = []
     n = len(as_of_list) * n_mat
     X = np.empty((n, window_l, len(DAILY_FEATURE_NAMES)), dtype=np.float32)
     mat_idx = np.empty(n, dtype=np.int64)
@@ -84,15 +92,17 @@ def build_feature_windows(
 
     k = 0
     for t in as_of_list:
+        origin = positions[t]
         window = F[t - window_l + 1 : t + 1]
         for j, m in enumerate(MATURITY_CODES):
             X[k] = window
             mat_idx[k] = j
-            y_cur = ytm[t, j]
+            y_cur = ytm[origin, j]
             for hi, h in enumerate(horizons):
-                y[k, hi] = ytm[t + h, j]
-                dy_bp[k, hi] = (ytm[t + h, j] - y_cur) * 100
+                y[k, hi] = ytm[origin + h, j]
+                dy_bp[k, hi] = (ytm[origin + h, j] - y_cur) * 100
             as_of_dates.append(dates[t])
+            target_dates.append(wide.index[origin + h_max])
             maturity_codes.append(m)
             k += 1
 
@@ -102,6 +112,7 @@ def build_feature_windows(
         "y": y,
         "dy_bp": dy_bp,
         "as_of_dates": as_of_dates,
+        "target_dates": target_dates,
         "maturity_codes": maturity_codes,
         "horizons": list(horizons),
         "window_l": window_l,

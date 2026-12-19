@@ -18,8 +18,12 @@ public class OpsService {
     private final RestClient pipelineClient;
     private final RestClient modelServiceClient;
 
-    public OpsService(@Value("${app.pipeline-base-url}") String pipelineUrl,
+    private final com.cnyyield.service.PredictService predictService;
+
+    public OpsService(com.cnyyield.service.PredictService predictService,
+                      @Value("${app.pipeline-base-url}") String pipelineUrl,
                       @Value("${app.model-service-base-url}") String modelUrl) {
+        this.predictService = predictService;
         SimpleClientHttpRequestFactory pf = new SimpleClientHttpRequestFactory();
         pf.setConnectTimeout(Duration.ofSeconds(2));
         pf.setReadTimeout(Duration.ofSeconds(10));
@@ -52,7 +56,8 @@ public class OpsService {
                         .body(Map.of())
                         .retrieve()
                         .body(Map.class);
-                log.info("model-service reload 完成: {}", resp);
+                predictService.invalidateAll();
+                log.info("已调用模型重载接口: {}", resp);
             } catch (Exception e) {
                 log.warn("model-service reload 失败（服务重启后生效）: {}", e.getMessage());
             }

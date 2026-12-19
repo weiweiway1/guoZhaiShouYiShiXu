@@ -13,5 +13,5 @@ app:
   pipeline-base-url: http://pipeline:8000
   artifact-dir: /artifact
   jwt:
-    secret: ${JWT_SECRET:cny-yield-jwt-secret-please-change-in-production-0123456789}
+    secret: ${JWT_SECRET:}
     expire-hours: 2

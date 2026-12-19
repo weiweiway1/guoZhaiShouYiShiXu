@@ -13,7 +13,7 @@
   --el-border-radius-base:8px; --el-border-color:#d4dde8; --el-font-family:inherit;
   --el-color-success:var(--down); --el-color-danger:var(--up);
 }
-:root[data-market=bonds] { --accent:#007d77; --deep:#005657; --line:#83eee1; --tint:#e3f6f2 }
+:root[data-market=bonds] { --accent:#10655f; --deep:#005657; --line:#83eee1; --tint:#e3f6f2 }
 body {
   margin:0; font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
   color:var(--ink); font-variant-numeric:tabular-nums; background:#f3f6fa;
@@ -149,3 +149,16 @@ h1 { font-size:27px; letter-spacing:.015em; line-height:1.3; margin:5px 0 0 }
   .el-select,.el-date-editor { max-width:100% }
 }
 @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important } }
+
+.skip-content { position:fixed; left:16px; top:-80px; padding:8px; z-index:10000; background:white }
+.skip-content:focus { top:8px }
+#main-content:focus { outline:0 }
+.market-table tbody tr:focus-within { background:var(--tint) }
+.page-heading h1 { font-size:25px; font-weight:650 }
+.el-card.page-card { box-shadow:none; border-radius:8px }
+.el-card.page-card .el-card__header { font-weight:600 }
+
+.workspace { background:#f4f6f3 }
+.workspace .topbar nav a.router-link-exact-active::after { border-radius:0 }
+.workspace .market-table tbody tr:hover { background:#edf6f3 }
+.workspace .market-table th { color:#536762; background:#f7faf8 }

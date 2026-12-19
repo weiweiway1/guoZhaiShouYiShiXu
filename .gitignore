@@ -1,7 +1,26 @@
-# 本机备份，不进仓库
-备份/
-
-# 暂不公开：论文与开题报告的 Word、PDF 预览和图表数据，以及学校模板（论文插图已公开）
-交付稿/*
-!交付稿/论文插图/
-学校模板/
+# 保留历史草稿、校内模板及个人资料在本机。
+/备份/
+/交付稿/
+/论文/
+/学校模板/
+/结构.doc
+/附件*.doc
+/个人信息/
+~$*
+.DS_Store
+Thumbs.db
+.env
+*.sqlite
+*.sqlite-*
+*.sqlite.tmp
+__pycache__/
+.ruff_cache/
+# 完整运行目录已经随离线包提供。
+/离线运行/
+/runtime/
+/service/
+/mysql/
+/一键启动.bat
+/启动Mac.command
+/启动Linux.sh
+/文件清单.sha256

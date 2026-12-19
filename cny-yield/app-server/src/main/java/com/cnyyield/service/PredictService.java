@@ -3,7 +3,6 @@ package com.cnyyield.service;
 import com.cnyyield.mapper.PredictionMapper;
 import com.cnyyield.mapper.RegistryMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -51,10 +50,16 @@ public class PredictService {
 
     @SuppressWarnings("unchecked")
     public Map<String, Object> predict(String maturity, String model, int horizon) {
+        requireActive(model);
         String key = cacheKey(maturity, model, horizon);
 
-        // 1) 缓存命中（数据更新任务统一重建，无 TTL）
-        String cached = redis.opsForValue().get(key);
+        // 1) 缓存命中（数据更新任务统一重建，保留 24 小时）
+        String cached = null;
+        try {
+            if (key != null) cached = redis.opsForValue().get(key);
+        } catch (org.springframework.dao.DataAccessException e) {
+            log.warn("预测缓存读取失败，改用即时推理: {}", e.getMessage());
+        }
         if (cached != null) {
             try {
                 Map<String, Object> data = objectMapper.readValue(cached, Map.class);
@@ -81,7 +86,7 @@ public class PredictService {
                 data.put("degraded", false);
                 persist(key, data, maturity, model, horizon);
                 return data;
-            } catch (ResourceAccessException e) {
+            } catch (ResourceAccessException | org.springframework.web.client.HttpServerErrorException e) {
                 lastError = e; // 网络/超时 → 重试
                 log.warn("model-service 调用失败(第{}次): {}", attempt + 1, e.getMessage());
             }
@@ -100,7 +105,7 @@ public class PredictService {
 
     private void persist(String key, Map<String, Object> data, String maturity, String model, int horizon) {
         try {
-            redis.opsForValue().set(key, objectMapper.writeValueAsString(data));
+            if (key != null) redis.opsForValue().set(key, objectMapper.writeValueAsString(data), Duration.ofHours(24));
         } catch (Exception e) {
             log.warn("缓存写入失败: {}", e.getMessage());
         }
@@ -117,10 +122,33 @@ public class PredictService {
 
     /** 批量刷新后的缓存失效（供数据更新链路调用，FR-5.2）。 */
     public void invalidate(String maturity, String model, int horizon) {
-        redis.delete(cacheKey(maturity, model, horizon));
+        String key = cacheKey(maturity, model, horizon);
+        if (key != null) redis.delete(key);
     }
 
-    private static String cacheKey(String maturity, String model, int horizon) {
-        return "pred:" + maturity + ":" + model + ":" + horizon;
+    private void requireActive(String model) {
+        if (registryMapper.activeCount(model) == 0) {
+            throw new IllegalArgumentException("模型不存在或未上线");
+        }
+    }
+
+    // 与 pipeline.jobs 共用版本号。旧请求只能写入旧版本，避免更新后的缓存被回填。
+    private static final String PREFIX = "pred:cnyyield:v2:";
+    public void invalidateAll() {
+        try {
+            redis.opsForValue().increment(PREFIX + "epoch");
+        } catch (org.springframework.dao.DataAccessException e) {
+            log.warn("预测缓存版本切换失败: {}", e.getMessage());
+        }
+    }
+
+    private String cacheKey(String asset, String model, int horizon) {
+        try {
+            String epoch = redis.opsForValue().get(PREFIX + "epoch");
+            return PREFIX + (epoch == null ? "0" : epoch) + ":" + asset + ":" + model + ":" + horizon;
+        } catch (org.springframework.dao.DataAccessException e) {
+            log.warn("预测缓存不可用: {}", e.getMessage());
+            return null;
+        }
     }
 }

@@ -1,50 +1,26 @@
-# cny-yield —— 基于深度学习的国债收益率时序预测系统
+# 国债收益率时序预测系统
 
-毕业设计项目 monorepo。需求与设计文档见 `docs/`。
-（沿革：原 astock-vol/A股行业指数波动率系统，2026-10-29 题目变更改版，工程框架复用。）
+## 与论文、演示一致的版本
 
-## 结构
+见 [portable 使用与复现说明](portable/README.md)。Windows 用户请从离线包根目录启动。数据、模型和浏览器端图表均已随包提供。
 
-```
-cny-yield/
-├── app-server/      # Spring Boot 3 主服务（业务 API / 鉴权 / 调度）
-├── model-service/   # FastAPI + PyTorch 推理微服务
-├── pipeline/        # 曲线采集 / 质量校验 / 特征 / 训练 / 评估（Python 包）
-├── frontend/        # Vue3 + ECharts
-├── deploy/          # docker-compose.yml（唯一容器编排入口）+ 初始化 SQL
-└── docs/            # 需求分析、概要设计
-```
+## 分层开发工程
 
-## 快速开始
+原有 Vue 3、Spring Boot、FastAPI 和 Python 管道保留供课程开发、扩展和对照。曲线按期限和交易日对齐，改进了历史截止日与缓存范围检查，并为特征窗口和历史导出补充测试。原分层工程的早期实验和权重格式与 portable 独立。论文数字来自 portable 内的评估记录。
 
-```bash
-cd deploy
-docker compose up -d                      # 启动 MySQL 8 + Redis 7
-docker compose --profile pipeline up -d   # 加启数据管道
-docker compose --profile app up -d        # 全栈（app-server / model-service / nginx 前端）
-```
+| 子目录 | 用途 |
+| --- | --- |
+| frontend | Vue 页面及图表，包含前端测试 |
+| app-server | Java 17 业务接口、鉴权与查询 |
+| model-service | 原分层工程的推理接口 |
+| pipeline | 采集、处理、分段和特征实验 |
+| deploy | 容器编排与 MySQL 初始化 |
+| tests | 时间窗口及特征检查 |
 
-全栈启动后，浏览器访问 **http://localhost:8080**（前端 SPA：仪表盘 / 曲线分析 / 收益率预测 / 模型对比）。
-MySQL/Redis 端口仅绑定 127.0.0.1 供宿主机开发调试，最终部署可移除。
-容器内统一时区 `TZ=Asia/Shanghai`。
+### 开发环境
 
-## 数据管道（M1）
+安装依赖需要网络。可在 frontend 下执行 `npm ci`、`npm test` 和 `npm run build`，在 app-server 下用 JDK 17 执行 `mvn test`。Java 已通过编译，Maven 不自动执行独立的 main 方法测试。
 
-```bash
-# 全量回补中债国债收益率曲线（约 2008 至今，按年分片）
-docker compose run --rm pipeline python -m pipeline.backfill --start 2006-01-01
+容器开发在 deploy 下进行。新环境可用 `python init_env.py` 一次性生成本机的数据库口令和 JWT 密钥。已有 MySQL 卷请沿用原有口令。配置文件只保留在本机，勿提交或发送。可在此目录执行 `docker compose --profile pipeline --profile app up -d --build`。开发版还要单独导入行情、初始化用户、训练和注册它的模型。网络端口只绑定到本机。未把这一套容器作为移动答辩部署方案。
 
-# 增量更新（从库内最后日期所在年续拉）
-docker compose run --rm pipeline python -m pipeline.backfill
-```
-
-数据源：akshare `bond_china_yield`（中债官网），8 个期限点（3M/6M/1Y/3Y/5Y/7Y/10Y/30Y）。
-质量校验：范围越界 / 重复 / 曲线完整性（FR-1.5）/ 单日变动 20bp WARN、60bp ERROR。
-失败任务记录在 `task_log` 表，支持断点续传。
-
-## 核心决策（详见 docs/，不要推翻）
-
-1. 预测目标：各期限国债 YTM 未来 h 日水平（h∈{1,5,10}，主 h=5），点估计 + 90% 区间
-2. 评估：walk-forward 滚动验证（禁止随机划分），主指标 RMSE/MAE（bp），DM 检验，分状态切片
-3. 基线：随机游走（最强朴素基线）/ ARIMA / Diebold-Li；深度模型跨期限 pooled 训练（期限 embedding）
-4. 免责声明：仅用于学术研究与风险分析，不构成投资建议
+本机前端开发端口为 8080，业务端口为 8081，MySQL 与 Redis 使用 3306 和 6379。这些端口只适用于这里的容器工程，离线包每次显示自己的访问地址。

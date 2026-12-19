@@ -66,7 +66,8 @@ def run_baselines(
         model = MODEL_FACTORIES[name]()
         rows: list[dict] = []
         for fold in folds:
-            model.fit(wide, fold.train_end.date())
+            # 与神经网络一致的固定训练窗，保留测试日曲线供因子模型取值。
+            model.fit(wide.loc[fold.train_start:], fold.train_end.date())
             # 测试段内逐日预测起点（t + h_max 仍在数据内，保证目标可观测）
             test_days = wide.loc[fold.test_start: fold.test_end].index
             usable = [d for d in test_days if wide.index.get_loc(d) + h_max < n_days]

@@ -1,0 +1,6 @@
+# Python 3.11, build and independent evaluation. CUDA PyTorch is only required for training.
+numpy==2.4.6
+pandas==2.2.3
+# Optional CCDC download
+requests==2.34.2
+lxml==6.2.1

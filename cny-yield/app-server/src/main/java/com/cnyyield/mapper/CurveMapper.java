@@ -51,7 +51,7 @@ public interface CurveMapper {
             JOIN (SELECT MAX(trade_date) md FROM yield_curve_daily WHERE curve_type = 'CGB') t
               ON d.trade_date = t.md
             WHERE d.curve_type = 'CGB'
-            ORDER BY d.maturity_code
+            ORDER BY (SELECT maturity_months FROM maturity_dict WHERE maturity_code = d.maturity_code)
             """)
     List<Map<String, Object>> selectLatestSnapshot();
 
