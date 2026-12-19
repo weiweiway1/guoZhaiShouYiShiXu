@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: cny-yield-app-server
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/cny_yield?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8
+    username: cny
+    password: cny_pass
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+
+server:
+  port: 8080
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+
+app:
+  model-service-base-url: http://127.0.0.1:8000
+  pipeline-base-url: http://127.0.0.1:8000
+  artifact-dir: ./artifact
+  jwt:
+    secret: cny-yield-jwt-secret-please-change-in-production-0123456789
+    expire-hours: 2

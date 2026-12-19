@@ -1,0 +1,13 @@
+# 保持构建上下文精简（上下文为 cny-yield 仓库根，多个 Dockerfile 共享）
+# 注意：不能排除 app-server/ 与 frontend/ 本体（Java/前端镜像需要），只排除其构建产物
+**/__pycache__
+**/*.pyc
+venv/
+.git/
+docs/
+deploy/mysql/
+artifact/
+*.parquet
+**/node_modules
+**/dist
+**/target

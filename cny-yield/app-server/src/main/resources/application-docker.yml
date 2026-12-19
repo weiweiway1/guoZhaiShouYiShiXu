@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:mysql://mysql:3306/cny_yield?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8
+    username: ${MYSQL_USER:cny}
+    password: ${MYSQL_PASSWORD:cny_pass}
+  data:
+    redis:
+      host: redis
+      port: 6379
+
+app:
+  model-service-base-url: http://model-service:8000
+  pipeline-base-url: http://pipeline:8000
+  artifact-dir: /artifact
+  jwt:
+    secret: ${JWT_SECRET:cny-yield-jwt-secret-please-change-in-production-0123456789}
+    expire-hours: 2

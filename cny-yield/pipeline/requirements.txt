@@ -1,0 +1,19 @@
+# pipeline / model-service 共享镜像依赖（M1-M4 基线阶段）
+# M4 深度模型阶段在此追加：torch(CPU)、optuna 等
+akshare>=1.14.0
+pandas>=2.0
+numpy
+pyarrow>=14.0
+PyMySQL>=1.1.0
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-dotenv>=1.0
+requests
+redis>=5.0               # 数据更新链：预测缓存清理
+statsmodels>=0.14      # ARIMA 基线 / ADF 等
+scipy                   # DM 检验分布
+matplotlib>=3.8        # 论文实验图表生成
+# 深度模型阶段（下一期）：
+# torch --index-url https://download.pytorch.org/whl/cpu
+# tushare 备源（可选，需要 token 时再启用）
+# tushare
